@@ -31,7 +31,6 @@ compass.enable(timestep)
 
 lidar = robot.getDevice('LDS-01')
 lidar.enable(timestep)
-lidar.enablePointCloud()
 
 gs = []
 for name in ('gs0', 'gs1', 'gs2'):

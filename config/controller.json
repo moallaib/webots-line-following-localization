@@ -1,0 +1,25 @@
+{
+  "line_follower": {
+    "max_speed": 6.28,
+    "base_speed": 6.28,
+    "dark_reading": 350.0,
+    "light_reading": 500.0,
+    "line_detection_strength": 0.25,
+    "proportional_gain": 0.5,
+    "recovery_speed": 1.57,
+    "recovery_timeout_seconds": 1.0,
+    "initial_recovery_direction": 1
+  },
+  "robot": {
+    "wheel_radius": 0.02,
+    "track_width": 0.052,
+    "gps_offset_x": -0.0095,
+    "gps_offset_y": 0.0
+  },
+  "map": {
+    "min_x": -0.2,
+    "max_x": 0.8,
+    "min_y": -0.28,
+    "max_y": 0.72
+  }
+}

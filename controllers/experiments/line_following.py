@@ -7,7 +7,7 @@ robot = Robot()
 TIME_STEP = 64
 MAX_SPEED=6.28
 WHEEL_RADIUS = 0.02  # Radius of the wheel in meters
-WHEEL_BASE = 0.053  # Distance between the two wheels in meters
+WHEEL_BASE = 0.052  # Distance between the two wheels in meters
 
 # Initialize variables
 previous_left_position = 0.0

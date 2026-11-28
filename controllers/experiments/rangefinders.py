@@ -4,6 +4,7 @@
 #  from controller import Robot, Motor, DistanceSensor
 from controller import Robot
 import numpy as np
+from matplotlib import pyplot as plt
 # create the Robot ifrom controller import Robot
 
 # Create the Robot instance
@@ -28,19 +29,20 @@ left_motor.setPosition(float('inf'))
 right_motor.setPosition(float('inf'))
 left_motor.setVelocity(0.0)
 right_motor.setVelocity(0.0)
- 
-lidar = robot.getDevice('LDS-01')
-lidar.enable(timestep)
-lidar.enablePointCloud()
-angles=np.linspace(-3.1415,3.1414,360)
 display=robot.getDevice('display')
+
+gps = robot.getDevice('gps')
+gps.enable(timestep)
+
+compass = robot.getDevice('compass')
+compass.enable(timestep)
+#display=robot.getDevice('display')
 # Initialize ground sensors
 gs = []
 gs_names = ['gs0', 'gs1', 'gs2']
 for i in range(3):
     gs.append(robot.getDevice(gs_names[i]))
     gs[i].enable(timestep)
-ranges=lidar.getRangeImage()
 
 # Function to update position and orientation
 def update_position(wheel_speed_left, wheel_speed_right, dt):
@@ -49,10 +51,19 @@ def update_position(wheel_speed_left, wheel_speed_right, dt):
     v = wheel_radius * (wheel_speed_left + wheel_speed_right) / 2
     omega = wheel_radius * (wheel_speed_right - wheel_speed_left) / wheel_base
     # Update position and orientation
-    xw += v * np.cos(omegaz) * dt
-    yw += v * np.sin(omegaz) * dt
+    xw = gps.getValues()[0]
+    yw = gps.getValues()[1]
+    theta=np.arctan2(compass.getValues()[0],compass.getValues()[1])
     omegaz += omega * dt
 # Main loop
+def world2map(xw, yw):
+    # Assuming the world coordinates range from -150 to 150 for both x and y
+    # Map these coordinates to the grid indices (0 to 299)
+    px = int((xw + 0.3) * (300 / 0.6))  # Scale x from -0.3 to 0.3 to 0 to 299
+    py = int((yw + 0.3) * (300 / 0.6))  # Scale y from -0.22 to 0.22 to 0 to 299
+    
+    
+    return [px, py]
 while robot.step(timestep) != -1:
     # Read ground sensor values
     g = [gs[i].getValue() for i in range(3)]
@@ -66,20 +77,18 @@ while robot.step(timestep) != -1:
     else:
         wheel_speed_left, wheel_speed_right = 0,0
     dt = timestep / 1000.0  # Convert timestep to seconds
-    update_position(wheel_speed_left, wheel_speed_right, dt)
-    x_r,y_r=[],[]
-    for i,angles in umumerate(angles):
-        x_i=ranges[i]*np.cos(angle[i])
-        x_i=ranges[i]*np.sin(angle[i])
-        x_r.append(x_i)
-        y_r.append(y_i)
-    # Set motor speeds
-    plt.plot(x_r,y_r,'-')
-    plt.show()
+    #update_position(wheel_speed_left, wheel_speed_right, dt)
+    xw = gps.getValues()[0]
+    yw = gps.getValues()[1]
+    theta = np.arctan2(compass.getValues()[0], compass.getValues()[1])
+
+    px, py = world2map(xw, yw)
+    display.setColor(0xFF0000)  # Set ink color to red
+    display.drawPixel(10,100)   # Draw the pixel on the display
     left_motor.setVelocity(wheel_speed_left)
     right_motor.setVelocity(wheel_speed_right)
     # Printing results
-    print(f"xw: {xw}, yw: {yw}, omegaz: {omegaz}")
+    print(f"px: {px}, py: {py}, omegaz: {omegaz}")
     print(f"Error: {np.sqrt(xw**2 + yw**2)}")
     
     

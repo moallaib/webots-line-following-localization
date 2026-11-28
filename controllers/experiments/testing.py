@@ -3,7 +3,6 @@
 # You may need to import some classes of the controller module. Ex:
 #  from controller import Robot, Motor, DistanceSensor
 from controller import Robot
-from matplotlib import pyplot as plt
 # create the Robot instance.
 robot = Robot()
 
@@ -19,10 +18,6 @@ timestep = int(robot.getBasicTimeStep())
 # Main loop:
 # - perform simulation steps until Webots is stopping the controller
 while robot.step(timestep) != -1:
-    x=[1,2,3,4,5,6]
-    y=[1,2,3,4,5,6]
-    plt.plot(x,y,'.')
-    plt.show()
     # Read the sensors:
     # Enter here functions to read sensor data, like:
     #  val = ds.getValue()
