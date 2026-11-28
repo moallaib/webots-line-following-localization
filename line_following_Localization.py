@@ -1,35 +1,27 @@
-"""line_following_Localization controller."""
+"""Line-following controller with LiDAR mapping."""
 
-# You may need to import some classes of the controller module. Ex:
-#  from controller import Robot, Motor, DistanceSensor
-from controller import Robot, Camera
+from controller import Robot
 import numpy as np
-from matplotlib import pyplot as plt
-# create the Robot ifrom controller import Robot
 
-# Create the Robot instance
 robot = Robot()
-
-# Time step of the simulation
 timestep = int(robot.getBasicTimeStep())
 
-# Constants specific to e-puck
-wheel_radius = 0.021  # Radius of e-puck wheels in meters
-wheel_base = 0.053    # Distance between e-puck wheels in meters
+MAX_SPEED = 6.28
+MAP_MIN_X = -0.3
+MAP_MAX_X = 0.3
+MAP_MIN_Y = -0.3
+MAP_MAX_Y = 0.3
 
-# Initialize variables
-MAX_SPEED=6.28
-xw = 0.0
-yw = 0.028
-omegaz = 0.0
-# Initialize motors
 left_motor = robot.getDevice('left wheel motor')
 right_motor = robot.getDevice('right wheel motor')
 left_motor.setPosition(float('inf'))
 right_motor.setPosition(float('inf'))
 left_motor.setVelocity(0.0)
 right_motor.setVelocity(0.0)
-display=robot.getDevice('display')
+
+display = robot.getDevice('display')
+display_width = display.getWidth()
+display_height = display.getHeight()
 
 gps = robot.getDevice('gps')
 gps.enable(timestep)
@@ -37,82 +29,67 @@ gps.enable(timestep)
 compass = robot.getDevice('compass')
 compass.enable(timestep)
 
-lidar=robot.getDevice('LDS-01')
+lidar = robot.getDevice('LDS-01')
 lidar.enable(timestep)
 lidar.enablePointCloud()
 
-
-#display=robot.getDevice('display')
-# Initialize ground sensors
 gs = []
-gs_names = ['gs0', 'gs1', 'gs2']
-for i in range(3):
-    gs.append(robot.getDevice(gs_names[i]))
-    gs[i].enable(timestep)
+for name in ('gs0', 'gs1', 'gs2'):
+    sensor = robot.getDevice(name)
+    sensor.enable(timestep)
+    gs.append(sensor)
 
-# Function to update position and orientation
-def update_position(wheel_speed_left, wheel_speed_right, dt):
-    global xw, yw, omegaz
-    # Calculate linear and angular velocities
-    v = wheel_radius * (wheel_speed_left + wheel_speed_right) / 2
-    omega = wheel_radius * (wheel_speed_right - wheel_speed_left) / wheel_base
-    # Update position and orientation
-    xw = gps.getValues()[0]
-    yw = gps.getValues()[1]
-    theta=np.arctan2(compass.getValues()[0],compass.getValues()[1])
-    omegaz += omega * dt
-# Main loop
+
 def world2map(xw, yw):
-    # Assuming the world coordinates range from -150 to 150 for both x and y
-    # Map these coordinates to the grid indices (0 to 299)
-    px = int((xw + 0.3) * (150 / 0.6))  # Scale x from -0.3 to 0.3 to 0 to 299
-    py = abs(int((yw + 0.3) * (150 / 0.6))-300)  # Scale y from -0.22 to 0.22 to 0 to 299
-    
-    
-    return [px, py]
-    
-angles=np.linspace(3.1415,-3.1415,360)  
-while robot.step(timestep) != -1:
- 
+    if not (MAP_MIN_X <= xw <= MAP_MAX_X and MAP_MIN_Y <= yw <= MAP_MAX_Y):
+        return None
 
-    # Read ground sensor values
-    g = [gs[i].getValue() for i in range(3)]
-    
-    if (g[0] > 500 and g[1]<350 and g[2]>500): # drive straight
-        wheel_speed_left , wheel_speed_right  = MAX_SPEED, MAX_SPEED
-    elif(g[2]<550): # turn right
-        wheel_speed_left, wheel_speed_right = 0.25 * MAX_SPEED, -0.109*MAX_SPEED
-    elif(g[0]<550):  # turn left
-        wheel_speed_left, wheel_speed_right = -0.109 * MAX_SPEED, 0.25*MAX_SPEED
+    px = int((xw - MAP_MIN_X) / (MAP_MAX_X - MAP_MIN_X) * display_width)
+    py = int((MAP_MAX_Y - yw) / (MAP_MAX_Y - MAP_MIN_Y) * display_height)
+    return min(px, display_width - 1), min(py, display_height - 1)
+
+
+angles = np.linspace(np.pi, -np.pi, lidar.getHorizontalResolution())
+min_range = lidar.getMinRange()
+max_range = lidar.getMaxRange()
+
+while robot.step(timestep) != -1:
+    g = [sensor.getValue() for sensor in gs]
+    if g[0] > 500 and g[1] < 350 and g[2] > 500:
+        wheel_speed_left, wheel_speed_right = MAX_SPEED, MAX_SPEED
+    elif g[2] < 550:
+        wheel_speed_left, wheel_speed_right = 0.25 * MAX_SPEED, -0.109 * MAX_SPEED
+    elif g[0] < 550:
+        wheel_speed_left, wheel_speed_right = -0.109 * MAX_SPEED, 0.25 * MAX_SPEED
     else:
-        wheel_speed_left, wheel_speed_right = 0,0
-    dt = timestep / 1000.0  # Convert timestep to seconds
-    #update_position(wheel_speed_left, wheel_speed_right, dt)
+        wheel_speed_left, wheel_speed_right = 0, 0
+
     xw = gps.getValues()[0]
     yw = gps.getValues()[1]
     theta = np.arctan2(compass.getValues()[0], compass.getValues()[1])
-    
-    w_T_r = np.array([[np.cos(theta),-np.sin(theta), xw],
-                  [np.sin(theta),np.cos(theta), yw],
-                  [0,0,1]])            
-    ranges = np.array(lidar.getRangeImage())
-    ranges[ranges == np.inf] = 100
-    X_r = np.array([ranges*np.cos(angles), 
-                ranges*np.sin(angles),
-                np.ones(len(angles))])
-    D = w_T_r @ X_r
-    
-    px, py = world2map(xw, yw)
-    display.setColor(0xFF0000)  # Set ink color to red
-    display.drawPixel(px,py)   # Draw the pixel on the display
-    display.setColor(0xFFFFFF)  # Set ink color to white
-    for i in range(D.shape[1]):
-        px, py = world2map(D[0, i], D[1, i])
-        display.drawPixel(px, py)  # Draw each laser scan point on the display
+
+    ranges = np.asarray(lidar.getRangeImage())
+    valid = np.isfinite(ranges) & (ranges >= min_range) & (ranges <= max_range)
+    ranges = ranges[valid]
+    scan_angles = angles[valid]
+
+    cos_theta = np.cos(theta)
+    sin_theta = np.sin(theta)
+    local_x = ranges * np.cos(scan_angles)
+    local_y = ranges * np.sin(scan_angles)
+    world_x = xw + cos_theta * local_x - sin_theta * local_y
+    world_y = yw + sin_theta * local_x + cos_theta * local_y
+
+    display.setColor(0xFFFFFF)
+    for point_x, point_y in zip(world_x, world_y):
+        pixel = world2map(point_x, point_y)
+        if pixel is not None:
+            display.drawPixel(*pixel)
+
+    robot_pixel = world2map(xw, yw)
+    if robot_pixel is not None:
+        display.setColor(0xFF0000)
+        display.drawPixel(*robot_pixel)
+
     left_motor.setVelocity(wheel_speed_left)
     right_motor.setVelocity(wheel_speed_right)
-    # Printing results
-    print(f"px: {px}, py: {py}, omegaz: {omegaz}")
-    print(f"Error: {np.sqrt(xw**2 + yw**2)}")
-    
-    

@@ -1,22 +1,26 @@
 # Line Following with Localization (Webots + Python)
 
-🚀 This project implements a **line-following robot with odometry and localization** in Webots using the e-puck robot.  
-The robot follows a black line using ground sensors while simultaneously performing localization with GPS, compass, and LiDAR.
+This project uses an e-puck robot in Webots to follow a line with its ground
+sensors and visualize LiDAR returns on the robot's display.
 
----
+## Requirements
 
-## 📌 Features
-- ✅ Line following using ground sensors  
-- ✅ Odometry and GPS/Compass fusion for localization  
-- ✅ LiDAR mapping with visualization on the robot’s display  
-- ✅ Coordinate transformation (world → map)  
-- ✅ **LiDAR filtering**: infinite readings are replaced with a maximum range value (100m) for better mapping stability   
+- Webots (tested with R2023b)
+- Python 3.8+
+- NumPy (`pip install numpy`)
 
----
+## Controller setup
 
-## 🛠️ Requirements
-- [Webots](https://cyberbotics.com/) (tested on R2023b)  
-- Python 3.8+  
-- Libraries:
-  ```bash
-  pip install numpy matplotlib
+Configure the robot in your Webots world with the following devices:
+
+- Motors: `left wheel motor`, `right wheel motor`
+- Ground sensors: `gs0`, `gs1`, `gs2`
+- Sensors: `gps`, `compass`, `LDS-01`
+- Display: `display`
+
+Run `line_following_Localization.py` as the robot's Python controller. The
+controller follows the line using the three ground sensors and overlays valid
+LiDAR returns on the display. The displayed map covers world X/Y coordinates
+from -0.3 m to 0.3 m and scales to the display's actual dimensions. Returns
+that are infinite, outside the LiDAR's supported range, or outside the map
+bounds are not drawn.
